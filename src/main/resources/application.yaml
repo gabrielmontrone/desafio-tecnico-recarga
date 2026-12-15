@@ -1,3 +1,7 @@
 spring:
   application:
     name: recarga
+  datasource:
+    url: jdbc:mariadb://localhost:3306/recarga
+    username: recarga
+    password: recarga

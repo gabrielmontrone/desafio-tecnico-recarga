@@ -1,0 +1,10 @@
+services: 
+  mariadb:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: recarga
+      MARIADB_USER: recarga
+      MARIADB_PASSWORD: recarga
+      MARIADB_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
