@@ -14,3 +14,22 @@ services:
     ports:
     - "5672:5672"
     - "15672:15672"
+
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mariadb://mariadb:3306/recarga
+      SPRING_RABBITMQ_HOST: rabbitmq
+
+  simulador:
+    image: eclipse-temurin:21-jdk
+    working_dir: /sim
+    volumes:
+      - ./SimuladorCarregadores.java:/sim/SimuladorCarregadores.java:ro
+    command: ["java", "SimuladorCarregadores.java"]
+    ports:
+    - "8099:8099"
+    environment:
+      LEITURAS_URL: http://app:8080/leituras
