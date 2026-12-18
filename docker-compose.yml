@@ -48,3 +48,10 @@ services:
     - "8099:8099"
     environment:
       LEITURAS_URL: http://app:8080/leituras
+
+  s3:
+    image: adobe/s3mock:5.2.3
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: recibos
+    ports:
+      - "9090:9090"
