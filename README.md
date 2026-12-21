@@ -79,3 +79,18 @@ Três regras do desenho:
 - **Ativa** = INICIANDO, CARREGANDO, ENCERRANDO e PENDENTE. Enquanto há uma ativa, um novo pedido para o mesmo conector leva 409.
 - **FALHOU só com certeza** de que o conector está desligado. Na dúvida, PENDENTE.
 - **PENDENTE (LEITURA_FINAL)** não se resolve sozinha: precisa de uma pessoa. Não inventamos valor.
+
+## Onde cada regra é garantida *(desenho)*
+
+| Regra | Como garantimos | Onde no código |
+| --- | --- | --- |
+| 1. Um conector nunca tem duas recargas ativas | Índice único na coluna `conector_ativo` (NULL quando a recarga é final). O banco recusa a segunda, e a recusa vira 409 | |
+| 2. O valor é o que o medidor registrou | `leituraId` único (repetida não duplica); valor = medidor da `ultima` − medidor da `sequencia` 0, então a ordem de chegada não importa | |
+| 3. Nenhum conector ligado sem recarga ativa | Só fechamos a recarga (CONCLUIDA ou FALHOU) com certeza de que o conector desligou; na dúvida, PENDENTE, que continua ativa | |
+| 4. Uma rede não vê nem comanda a de outra | A rede vem do `tenant_id` do JWT assinado, nunca do corpo; toda consulta filtra por ela, e o conector precisa ser da rede (`ACME-` para acme). Recarga ou conector de outra rede: 404 | |
+| 5. Toda recarga chega ao fim ou vira pendência | O status e a hora do próximo passo (`proximaAcaoEm`) ficam no banco; a varredura retoma o que venceu, inclusive depois de reiniciar | |
+
+Testes obrigatórios:
+
+- **Regra 1:** vários `POST /recargas` ao mesmo tempo no mesmo conector → um 202, o resto 409. Sem o índice, o teste falha.
+- **Regra 2:** leituras repetidas e fora de ordem, com a penúltima chegando depois da `ultima` → o valor é exatamente (`ultima` − `sequencia` 0) × tarifa. Se o cálculo usar a primeira ou a última leitura que chegou, o teste falha.
