@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 546" width="760" height="546" role="img" aria-label="O banco é a verdade; o RabbitMQ só leva avisos ao consumidor" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13">
+  <defs>
+    <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#8f8f8a"/>
+    </marker>
+  </defs>
+
+  <rect width="760" height="546" fill="#ffffff"/>
+
+  <text x="24" y="34" font-size="15" font-weight="600" fill="#1f1f1e">O banco é a verdade; o RabbitMQ só leva avisos ao consumidor</text>
+
+  <rect x="24" y="146" width="688" height="240" rx="12" fill="none" stroke="#dedcd6" stroke-width="1.25"/>
+  <text x="270" y="170" font-weight="600" fill="#1f1f1e">Aplicação Spring (porta 8080)</text>
+
+  <g fill="none" stroke="#8f8f8a" stroke-width="1.25">
+    <path d="M140 118V182" marker-end="url(#seta)"/>
+    <path d="M610 118V182" marker-end="url(#seta)"/>
+    <path d="M100 240V418" marker-end="url(#seta)"/>
+    <path d="M200 240V352H330V418" marker-end="url(#seta)"/>
+    <path d="M380 328V418" marker-end="url(#seta)"/>
+    <path d="M440 420V352H610V330" marker-end="url(#seta)"/>
+    <path d="M670 328V418" marker-end="url(#seta)"/>
+    <path d="M700 300H736V90H702" marker-end="url(#seta)"/>
+  </g>
+
+  <g stroke="#8f8f8a" stroke-width="1.25">
+    <rect x="40" y="62" width="200" height="56" rx="8" fill="none" stroke-dasharray="5 4"/>
+    <rect x="520" y="62" width="180" height="56" rx="8" fill="none" stroke-dasharray="5 4"/>
+    <rect x="40" y="184" width="200" height="56" rx="8" fill="#ffffff"/>
+    <rect x="520" y="184" width="180" height="56" rx="8" fill="#ffffff"/>
+    <rect x="280" y="272" width="200" height="56" rx="8" fill="#ffffff"/>
+    <rect x="520" y="272" width="180" height="56" rx="8" fill="#ffffff"/>
+    <rect x="40" y="420" width="200" height="56" rx="8" fill="#efeee9"/>
+    <rect x="280" y="420" width="200" height="56" rx="8" fill="#efeee9"/>
+    <rect x="520" y="420" width="180" height="56" rx="8" fill="#efeee9"/>
+  </g>
+
+  <g text-anchor="middle">
+    <text x="140" y="86" font-weight="600" fill="#1f1f1e">Motorista</text>
+    <text x="140" y="104" font-size="11.5" fill="#5e5d59">JWT do GET /token</text>
+
+    <text x="610" y="86" font-weight="600" fill="#1f1f1e">Simulador (8099)</text>
+    <text x="610" y="104" font-size="11.5" fill="#5e5d59">os carregadores</text>
+
+    <text x="140" y="208" font-weight="600" fill="#1f1f1e">API do motorista</text>
+    <text x="140" y="226" font-size="11.5" fill="#5e5d59">grava, commit, publica o id</text>
+
+    <text x="610" y="208" font-weight="600" fill="#1f1f1e">POST /leituras</text>
+    <text x="610" y="226" font-size="11.5" fill="#5e5d59">grava leituras, sempre 2xx</text>
+
+    <text x="380" y="296" font-weight="600" fill="#1f1f1e">Varredura (a cada 1 s)</text>
+    <text x="380" y="314" font-size="11.5" fill="#5e5d59">republica as vencidas</text>
+
+    <text x="610" y="296" font-weight="600" fill="#1f1f1e">Consumidor</text>
+    <text x="610" y="314" font-size="11.5" fill="#5e5d59">posse 30 s + 1 tentativa</text>
+
+    <text x="140" y="444" font-weight="600" fill="#1f1f1e">MariaDB</text>
+    <text x="140" y="462" font-size="11.5" fill="#5e5d59">fonte da verdade</text>
+
+    <text x="380" y="444" font-weight="600" fill="#1f1f1e">RabbitMQ</text>
+    <text x="380" y="462" font-size="11.5" fill="#5e5d59">campainha: só o recargaId</text>
+
+    <text x="610" y="444" font-weight="600" fill="#1f1f1e">S3Mock</text>
+    <text x="610" y="462" font-size="11.5" fill="#5e5d59">recibos/{recargaId}.json</text>
+  </g>
+
+  <text x="24" y="506" font-size="11.5" fill="#5e5d59">Tracejado: fora do serviço. Fundo cinza: infraestrutura. Fundo branco: a nossa aplicação.</text>
+  <text x="24" y="524" font-size="11.5" fill="#5e5d59">As setas da varredura, do /leituras e do consumidor até o MariaDB foram omitidas: todas leem e gravam no banco.</text>
+</svg>

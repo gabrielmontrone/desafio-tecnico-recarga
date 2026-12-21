@@ -43,35 +43,7 @@ Para conferir o que os carregadores registraram de verdade: `curl http://localho
 
 ## Componentes *(desenho)*
 
-```mermaid
-flowchart TB
-    motorista(["Motorista"])
-    simulador(["Simulador (8099)"])
-
-    subgraph app ["Aplicação (8080)"]
-        api["API do motorista"]
-        leituras["POST /leituras"]
-        varredura["Varredura (a cada 1 s)"]
-        consumidor["Consumidor"]
-    end
-
-    db[("MariaDB")]
-    mq[["RabbitMQ"]]
-    s3[("S3Mock")]
-
-    motorista -- "JWT" --> api
-    simulador -- "leituras" --> leituras
-    api -- "grava" --> db
-    api -- "publica o id" --> mq
-    leituras -- "grava" --> db
-    leituras -- "publica concluir" --> mq
-    varredura -- "lê vencidas" --> db
-    varredura -- "republica" --> mq
-    mq -- "entrega o id" --> consumidor
-    consumidor -- "lê e grava" --> db
-    consumidor -- "iniciar, parar, consultar" --> simulador
-    consumidor -- "recibo" --> s3
-```
+![Componentes: motorista e simulador fora do serviço; API, /leituras, varredura e consumidor na aplicação; MariaDB, RabbitMQ e S3Mock na infraestrutura](docs/componentes.svg)
 
 | Peça | Papel |
 | --- | --- |
