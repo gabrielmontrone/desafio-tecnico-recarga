@@ -32,6 +32,7 @@ services:
     environment:
       SPRING_DATASOURCE_URL: jdbc:mariadb://mariadb:3306/recarga
       SPRING_RABBITMQ_HOST: rabbitmq
+      JWT_SECRET: ${JWT_SECRET:-segredo-so-para-desenvolvimento-local-2026}
     depends_on:
       mariadb:
         condition: service_healthy
@@ -48,6 +49,7 @@ services:
     - "8099:8099"
     environment:
       LEITURAS_URL: http://app:8080/leituras
+      JWT_SECRET: ${JWT_SECRET:-segredo-so-para-desenvolvimento-local-2026}
 
   s3:
     image: adobe/s3mock:5.2.3
