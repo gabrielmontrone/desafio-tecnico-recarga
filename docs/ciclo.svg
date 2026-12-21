@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 450" width="840" height="450" role="img" aria-label="Ciclo da recarga: FALHOU só com certeza; na dúvida, PENDENTE" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13">
+  <defs>
+    <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#8f8f8a"/>
+    </marker>
+  </defs>
+
+  <rect width="840" height="450" fill="#ffffff"/>
+
+  <text x="24" y="34" font-size="15" font-weight="600" fill="#1f1f1e">Ciclo da recarga: FALHOU só com certeza; na dúvida, PENDENTE</text>
+
+  <!-- setas cheias: transições normais -->
+  <g fill="none" stroke="#8f8f8a" stroke-width="1.25">
+    <path d="M105 82V108" marker-end="url(#seta)"/>
+    <path d="M180 138H238" marker-end="url(#seta)"/>
+    <path d="M390 138H448" marker-end="url(#seta)"/>
+    <path d="M600 138H658" marker-end="url(#seta)"/>
+    <path d="M70 166V298" marker-end="url(#seta)"/>
+    <path d="M160 166L320 298" marker-end="url(#seta)"/>
+    <path d="M500 166V298" marker-end="url(#seta)"/>
+  </g>
+
+  <!-- setas tracejadas: reconciliação -->
+  <g fill="none" stroke="#8f8f8a" stroke-width="1.25" stroke-dasharray="5 4">
+    <path d="M380 300V168" marker-end="url(#seta)"/>
+    <path d="M290 328H182" marker-end="url(#seta)"/>
+    <path d="M570 335H735V168" marker-end="url(#seta)"/>
+  </g>
+
+  <!-- estados -->
+  <g stroke="#8f8f8a" stroke-width="1.25">
+    <rect x="30" y="110" width="150" height="56" rx="8" fill="#ffffff"/>
+    <rect x="240" y="110" width="150" height="56" rx="8" fill="#ffffff"/>
+    <rect x="450" y="110" width="150" height="56" rx="8" fill="#ffffff"/>
+    <rect x="660" y="110" width="150" height="56" rx="8" fill="#efeee9"/>
+    <rect x="30" y="300" width="150" height="56" rx="8" fill="#efeee9"/>
+    <rect x="290" y="300" width="280" height="70" rx="8" fill="#ffffff"/>
+  </g>
+
+  <g text-anchor="middle">
+    <text x="105" y="74" font-size="11.5" fill="#5e5d59">POST /recargas (202)</text>
+
+    <text x="105" y="134" font-weight="600" fill="#1f1f1e">INICIANDO</text>
+    <text x="105" y="152" font-size="11.5" fill="#5e5d59">ligando o conector</text>
+
+    <text x="315" y="134" font-weight="600" fill="#1f1f1e">CARREGANDO</text>
+    <text x="315" y="152" font-size="11.5" fill="#5e5d59">recebendo leituras</text>
+
+    <text x="525" y="134" font-weight="600" fill="#1f1f1e">ENCERRANDO</text>
+    <text x="525" y="152" font-size="11.5" fill="#5e5d59">parando; espera a ultima</text>
+
+    <text x="735" y="134" font-weight="600" fill="#1f1f1e">CONCLUIDA</text>
+    <text x="735" y="152" font-size="11.5" fill="#5e5d59">valor calculado</text>
+
+    <text x="105" y="324" font-weight="600" fill="#1f1f1e">FALHOU</text>
+    <text x="105" y="342" font-size="11.5" fill="#5e5d59">certeza: não ligou</text>
+
+    <text x="430" y="322" font-weight="600" fill="#1f1f1e">PENDENTE</text>
+    <text x="430" y="340" font-size="11.5" fill="#5e5d59">etapaPendente: INICIANDO, ENCERRANDO</text>
+    <text x="430" y="356" font-size="11.5" fill="#5e5d59">ou LEITURA_FINAL (só uma pessoa resolve)</text>
+
+    <!-- rótulos do caminho feliz -->
+    <text x="210" y="116" font-size="11" fill="#5e5d59">200 ou</text>
+    <text x="210" y="129" font-size="11" fill="#5e5d59">leitura</text>
+    <text x="420" y="116" font-size="11" fill="#5e5d59">POST</text>
+    <text x="420" y="129" font-size="11" fill="#5e5d59">/encerrar</text>
+    <text x="630" y="116" font-size="11" fill="#5e5d59">seq. 0 +</text>
+    <text x="630" y="129" font-size="11" fill="#5e5d59">ultima</text>
+
+    <!-- rótulos da reconciliação -->
+    <text x="236" y="320" font-size="11" fill="#5e5d59">não ligou</text>
+    <text x="650" y="327" font-size="11" fill="#5e5d59">desligou</text>
+  </g>
+
+  <!-- rótulos das saídas para FALHOU e PENDENTE -->
+  <g font-size="11" fill="#5e5d59">
+    <text x="78" y="222">422, ou 60 s</text>
+    <text x="78" y="236">e GET LIVRE</text>
+    <text x="250" y="210">60 s e GET</text>
+    <text x="250" y="224">sem resposta</text>
+    <text x="388" y="236">ligou</text>
+    <text x="508" y="214">sem confirmar que</text>
+    <text x="508" y="228">desligou, ou sem a</text>
+    <text x="508" y="242">ultima em ~3 min</text>
+  </g>
+
+  <text x="24" y="410" font-size="11.5" fill="#5e5d59">Fundo cinza: estado final, libera o conector. Fundo branco: recarga ativa; um novo pedido para o mesmo conector leva 409.</text>
+  <text x="24" y="428" font-size="11.5" fill="#5e5d59">Tracejado: reconciliação. A varredura acorda o consumidor, que pergunta de novo ao carregador. Só o consumidor fecha uma recarga.</text>
+</svg>

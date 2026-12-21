@@ -59,3 +59,23 @@ Três regras do desenho:
 - O banco é a verdade; a mensagem é só um aviso. Mensagem perdida, a varredura cobre; repetida, o consumidor vê que o passo já foi feito.
 - Só o consumidor fala com os carregadores e com o S3, e só depois de a recarga existir no banco.
 - Só o consumidor leva uma recarga a um estado final.
+
+## Ciclo da recarga *(desenho)*
+
+![Ciclo: INICIANDO, CARREGANDO, ENCERRANDO e CONCLUIDA no caminho feliz; FALHOU só com certeza; na dúvida, PENDENTE, resolvida pela reconciliação](docs/ciclo.svg)
+
+| De | Para | Quando | Quem faz |
+|---|---|---|---|
+| (nada) | INICIANDO | `POST /recargas`, se o conector não tem recarga ativa; senão, 409 | API |
+| INICIANDO | CARREGANDO | 200 do `/iniciar` ou uma leitura da recarga, o que chegar primeiro | consumidor ou `/leituras` |
+| INICIANDO | FALHOU | recusa clara (422), ou prazo de 60 s estourado e o GET confirma LIVRE | consumidor |
+| INICIANDO | PENDENTE (INICIANDO) | prazo de 60 s estourado e o GET também não responde | consumidor |
+| CARREGANDO | ENCERRANDO | `POST /recargas/{id}/encerrar` (202) | API |
+| ENCERRANDO | CONCLUIDA | temos a leitura de `sequencia` 0 e a `ultima`; calcula o valor | consumidor |
+| ENCERRANDO | PENDENTE (ENCERRANDO) | prazo do `/parar` estourado e nada confirma que desligou | consumidor |
+| ENCERRANDO | PENDENTE (LEITURA_FINAL) | conector LIVRE, mas a `ultima` não chegou em ~3 min | consumidor |
+| PENDENTE | CARREGANDO, FALHOU ou CONCLUIDA | a reconciliação pergunta de novo ao carregador | consumidor (acordado pela varredura) |
+
+- **Ativa** = INICIANDO, CARREGANDO, ENCERRANDO e PENDENTE. Enquanto há uma ativa, um novo pedido para o mesmo conector leva 409.
+- **FALHOU só com certeza** de que o conector está desligado. Na dúvida, PENDENTE.
+- **PENDENTE (LEITURA_FINAL)** não se resolve sozinha: precisa de uma pessoa. Não inventamos valor.
