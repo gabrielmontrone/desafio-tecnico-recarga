@@ -51,4 +51,25 @@ public class Recarga {
         r.criadaEm = agora;
         return r;
     }
+
+    boolean marcarCarregando(Instant agora) {
+        boolean ligando = status == StatusRecarga.INICIANDO || etapaPendente == EtapaPendente.INICIANDO;
+
+        if (!ligando) {
+            return false;
+        }
+
+        mudarPara(StatusRecarga.CARREGANDO, null, agora);
+        return true;
+    }
+
+    private void mudarPara(StatusRecarga novo, Instant proximaAcao, Instant agora) {
+        status = novo;
+        conectorAtivo = novo.ehFinal() ? null : conectorId;
+        etapaPendente = null;
+        motivo = null;
+        etapaDesde = agora;
+        tentativas = 0;
+        proximaAcaoEm = proximaAcao;
+    }
 }
