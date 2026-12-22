@@ -126,4 +126,12 @@ public class Recarga {
         tentativas = 0;
         proximaAcaoEm = proximaAcao;
     }
+
+    UUID getId () {
+        return id;
+    }
+
+    StatusRecarga getStatus() {
+        return status;
+    }
 }
