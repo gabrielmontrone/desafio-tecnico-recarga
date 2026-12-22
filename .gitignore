@@ -34,3 +34,7 @@ build/
 
 ### Desafio ###
 *.pdf
+
+### Terraform ### 
+.terraform/
+*.tfstate*
