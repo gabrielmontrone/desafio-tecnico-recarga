@@ -1,0 +1,11 @@
+# Só para os testes: soma-se ao application.yaml principal e vence nos valores repetidos.
+spring:
+  rabbitmq:
+    listener:
+      simple:
+        # O consumidor não sobe sozinho: ele mudaria as recargas no meio dos outros testes.
+        auto-startup: false
+
+carregador:
+  # Porta fechada: um teste nunca liga um conector do simulador que estiver no ar.
+  url: http://localhost:1
