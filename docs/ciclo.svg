@@ -57,7 +57,7 @@
 
     <text x="430" y="322" font-weight="600" fill="#1f1f1e">PENDENTE</text>
     <text x="430" y="340" font-size="11.5" fill="#5e5d59">etapaPendente: INICIANDO, ENCERRANDO</text>
-    <text x="430" y="356" font-size="11.5" fill="#5e5d59">ou LEITURA_FINAL (só uma pessoa resolve)</text>
+    <text x="430" y="356" font-size="11.5" fill="#5e5d59">ou LEITURA_FINAL (pode exigir uma pessoa)</text>
 
     <!-- rótulos do caminho feliz -->
     <text x="210" y="116" font-size="11" fill="#5e5d59">200 ou</text>
