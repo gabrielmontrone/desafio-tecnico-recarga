@@ -1,0 +1,42 @@
+package br.com.gabrielmontrone.recarga.recargas;
+
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+
+@Service 
+class RecargaService {
+
+    private final RecargaRepository repository;
+    private final Clock clock;
+
+    RecargaService(RecargaRepository repository, Clock clock) {
+        this.repository = repository;
+        this.clock = clock;
+    }
+
+    @Transactional
+    Recarga pedir (String tenantId, String conectorId) {
+        // O tenant é uma rede conhecida e o conector é dela? Se não, 404.
+        Rede rede = Rede.doTenant(tenantId)
+                .filter(r -> r.temConector(conectorId))
+                .orElseThrow(() -> new NaoEncontradoException("Conector não encontrado."));
+
+        // Instancia a nova recarga.
+        Recarga recarga = Recarga.nova(tenantId, conectorId, rede.tarifa(), clock.instant());
+
+        // Não consulta antes: tenta gravar, e o índice único decide (regra 1).
+        // Recusou pela trava: conector em uso (409). Qualquer outra recusa é bug nosso e segue como erro.
+        try {
+            return repository.saveAndFlush(recarga);
+        } 
+        catch (DataIntegrityViolationException e) {
+            if (e.getMostSpecificCause().getMessage().contains("uk_recarga_conector_ativo")) {
+                throw new ConectorEmUsoException(conectorId);
+            }
+            throw e;
+        }
+    }
+}
