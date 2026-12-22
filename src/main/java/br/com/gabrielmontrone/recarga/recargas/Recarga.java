@@ -13,7 +13,7 @@ import java.util.UUID;
 @Entity
 public class Recarga {
 
-    @Id 
+    @Id
     private UUID id;
 
     private String tenantId;
@@ -38,6 +38,8 @@ public class Recarga {
 
     protected Recarga() { }
 
+    // ---------- Criação ----------
+
     public static Recarga nova(String tenantId, String conectorId, BigDecimal tarifa, Instant agora) {
         Recarga r = new Recarga();
         r.id = UUID.randomUUID();
@@ -52,6 +54,9 @@ public class Recarga {
         r.criadaEm = agora;
         return r;
     }
+
+    // ---------- Mudanças de estado ----------
+    // Devolvem false, sem mudar nada, quando o estado atual não permite.
 
     boolean marcarCarregando(Instant agora) {
         if (!estaLigando()) {
@@ -71,7 +76,7 @@ public class Recarga {
         return true;
     }
 
-    boolean encerrar (Instant agora) {
+    boolean encerrar(Instant agora) {
         if (status != StatusRecarga.CARREGANDO) {
             return false;
         }
@@ -80,8 +85,8 @@ public class Recarga {
         return true;
     }
 
-    boolean concluir (long medidorInicialWh, long medidorFinalWh, Instant agora) {
-        boolean encerrando = 
+    boolean concluir(long medidorInicialWh, long medidorFinalWh, Instant agora) {
+        boolean encerrando =
             status == StatusRecarga.ENCERRANDO || etapaPendente == EtapaPendente.ENCERRANDO || etapaPendente == EtapaPendente.LEITURA_FINAL;
 
         if (!encerrando) {
@@ -96,7 +101,7 @@ public class Recarga {
         return true;
     }
 
-    boolean pendenciar (EtapaPendente etapa, String motivo, Instant proximaAcao, Instant agora) {
+    boolean pendenciar(EtapaPendente etapa, String motivo, Instant proximaAcao, Instant agora) {
         boolean coerente = switch (etapa) {
             case INICIANDO -> status == StatusRecarga.INICIANDO;
             case ENCERRANDO -> status == StatusRecarga.ENCERRANDO;
@@ -113,6 +118,8 @@ public class Recarga {
         return true;
     }
 
+    // ---------- Auxiliares das mudanças ----------
+
     private boolean estaLigando() {
         return status == StatusRecarga.INICIANDO || etapaPendente == EtapaPendente.INICIANDO;
     }
@@ -127,7 +134,9 @@ public class Recarga {
         proximaAcaoEm = proximaAcao;
     }
 
-    UUID getId () {
+    // ---------- Leitura, para a API ----------
+
+    UUID getId() {
         return id;
     }
 
