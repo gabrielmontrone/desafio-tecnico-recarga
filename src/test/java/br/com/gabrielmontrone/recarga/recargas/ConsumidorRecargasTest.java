@@ -2,6 +2,7 @@ package br.com.gabrielmontrone.recarga.recargas;
 
 import br.com.gabrielmontrone.recarga.TestcontainersConfiguration;
 import br.com.gabrielmontrone.recarga.carregador.CarregadorClient;
+import br.com.gabrielmontrone.recarga.recibos.ReciboClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +15,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 import static br.com.gabrielmontrone.recarga.carregador.ResultadoInicio.INDISPONIVEL;
@@ -41,6 +43,7 @@ class ConsumidorRecargasTest {
     private static final String CONECTOR = "ACME-08";
 
     @MockitoBean CarregadorClient carregador;
+    @MockitoBean ReciboClient recibos;
 
     @Autowired ConsumidorRecargas consumidor;
     @Autowired RecargaService service;
@@ -181,6 +184,26 @@ class ConsumidorRecargasTest {
         assertThat(venceu()).isTrue();
         passo();
         assertThat(estado()).isEqualTo(StatusRecarga.CONCLUIDA);
+    }
+
+    // ---------- Recibo ----------
+
+    // S3 fora do ar: a recarga já está concluída e o conector livre. Só o recibo espera.
+    @Test
+    void reciboQueFalhaNaoPrendeARecargaETentadoDeNovo() throws Exception {
+        when(carregador.parar(anyString(), any())).thenReturn(true);
+        when(recibos.guardar(any())).thenReturn(Optional.empty(), Optional.of("acme/recibo.json"));
+        carregarEEncerrar();
+        lerMedidor(4, 414_500, true);
+        passo();
+
+        passo();
+        assertThat(estado()).isEqualTo(StatusRecarga.CONCLUIDA);
+        assertThat(service.pedir("acme", CONECTOR).getStatus()).isEqualTo(StatusRecarga.INICIANDO);
+        assertThat(repository.idsComAcaoVencida(Instant.now().plusSeconds(11))).contains(id);
+
+        passo();
+        assertThat(repository.idsComAcaoVencida(Instant.now().plusSeconds(3600))).doesNotContain(id);
     }
 
     // ---------- Varredura ----------
