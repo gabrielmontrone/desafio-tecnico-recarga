@@ -4,7 +4,7 @@ on: push
 
 # O pipeline só lê o código: não publica nem altera nada no repo.
 permissions:
-  content: read
+  contents: read
 
 jobs:
   testar:
