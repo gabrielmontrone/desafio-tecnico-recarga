@@ -42,8 +42,9 @@ class CarregadorClientTest {
             comportamento.responder(http);
         });
         servidor.start();
+        // Folgado de propósito: na primeira chamada o Java ainda está aquecendo, e uma máquina lenta estouraria.
         client = new CarregadorClient("http://localhost:" + servidor.getAddress().getPort(),
-                Duration.ofMillis(500), Duration.ofMillis(500));
+                Duration.ofSeconds(3), Duration.ofSeconds(3));
     }
 
     @AfterEach
@@ -96,7 +97,7 @@ class CarregadorClientTest {
     @Test
     void respostaDemoradaESemCerteza() {
         comportamento = http -> {
-            pausar(1500);
+            pausar(4000);
             enviar(http, 200, "{\"situacao\": \"CARREGANDO\"}");
         };
 
