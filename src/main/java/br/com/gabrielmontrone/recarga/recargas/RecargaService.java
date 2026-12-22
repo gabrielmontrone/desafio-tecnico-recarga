@@ -61,6 +61,22 @@ public class RecargaService {
                 new NaoEncontradoException("Recarga não encontrada."));
     }
 
+    // Só anota o pedido: quem desliga é o consumidor. Pedir de novo devolve o estado atual, sem efeito.
+    @Transactional
+    Recarga encerrar(String tenantId, UUID id) {
+        Recarga recarga = repository.findWithLockByIdAndTenantId(id, tenantId).orElseThrow(() ->
+                new NaoEncontradoException("Recarga não encontrada."));
+
+        // Ainda ligando: um /parar agora poderia chegar ao carregador antes do /iniciar.
+        if (recarga.estaLigando()) {
+            throw new RecargaNaoIniciadaException();
+        }
+        if (recarga.encerrar(clock.instant())) {
+            eventos.publishEvent(new RecargaMudou(id));
+        }
+        return recarga;
+    }
+
     // Vazio quando não há nada a fazer agora, ou quando outro consumidor já está cuidando dela.
     @Transactional
     Optional<Recarga> reservar(UUID id) {

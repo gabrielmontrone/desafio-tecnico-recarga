@@ -40,6 +40,13 @@ class RecargaController {
         return new RecargaAceita(recarga.getId(), recarga.getStatus());
     }
 
+    @PostMapping("/{id}/encerrar")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    RecargaAceita encerrar(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        Recarga recarga = service.encerrar(jwt.getClaimAsString("tenant_id"), id);
+        return new RecargaAceita(recarga.getId(), recarga.getStatus());
+    }
+
     @GetMapping("/{id}")
     RecargaDetalhe buscar(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
         Recarga recarga = service.buscar(jwt.getClaimAsString("tenant_id"), id);

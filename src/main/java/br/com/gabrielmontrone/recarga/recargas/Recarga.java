@@ -14,8 +14,12 @@ import java.util.UUID;
 @Entity
 public class Recarga {
 
+    // Maior que o pior caso de um passo: iniciar (1 s + 5 s) e consultar (1 s + 5 s).
     private static final Duration RESERVA = Duration.ofSeconds(30);
     private static final Duration PRAZO_PARA_LIGAR = Duration.ofSeconds(60);
+    private static final Duration PRAZO_PARA_DESLIGAR = Duration.ofSeconds(60);
+    // Maior que os 2 minutos em que o carregador insiste em entregar uma leitura.
+    private static final Duration PRAZO_DA_LEITURA_FINAL = Duration.ofMinutes(3);
     private static final Duration ESPERA_DA_PENDENCIA = Duration.ofSeconds(30);
 
     @Id
@@ -134,27 +138,62 @@ public class Recarga {
 
     // Com certeza está desligado, mas ainda pode ligar.
     void naoLigou(Instant agora) {
-        if (status != StatusRecarga.INICIANDO) {
+        if (!estaLigando()) {
             return;
         }
 
-        if (passouDoPrazoParaLigar(agora)) {
+        if (status == StatusRecarga.PENDENTE || passouDoPrazo(PRAZO_PARA_LIGAR, agora)) {
             falhar("O conector não ligou em 60 segundos", agora);
         } else {
             tentarDeNovo(agora);
         }
     }
 
-    // Não sabemos de ligou: nunca vira FALHOU, porque o conector pode estar ligado! (regra 3).
+    // Não sabemos se ligou: nunca vira FALHOU, porque o conector pode estar ligado (regra 3).
     void semNoticiaAoLigar(Instant agora) {
-        if (status != StatusRecarga.INICIANDO) {
+        if (!estaLigando()) {
             return;
         }
 
-        if (passouDoPrazoParaLigar(agora)) {
-            pendenciar(EtapaPendente.INICIANDO, "O carregador não responde.", agora.plus(ESPERA_DA_PENDENCIA) ,agora);
+        if (status == StatusRecarga.PENDENTE) {
+            proximaAcaoEm = agora.plus(ESPERA_DA_PENDENCIA);
+        } else if (passouDoPrazo(PRAZO_PARA_LIGAR, agora)) {
+            pendenciar(EtapaPendente.INICIANDO, "O carregador não responde: não sabemos se o conector ligou",
+                    agora.plus(ESPERA_DA_PENDENCIA), agora);
         } else {
             tentarDeNovo(agora);
+        }
+    }
+
+    // Não sabemos se desligou: nunca vira CONCLUIDA, porque o conector pode estar ligado (regra 3).
+    void semNoticiaAoDesligar(Instant agora) {
+        if (!estaDesligando()) {
+            return;
+        }
+
+        if (status == StatusRecarga.PENDENTE) {
+            proximaAcaoEm = agora.plus(ESPERA_DA_PENDENCIA);
+        } else if (passouDoPrazo(PRAZO_PARA_DESLIGAR, agora)) {
+            pendenciar(EtapaPendente.ENCERRANDO, "O carregador não responde: não sabemos se o conector desligou",
+                    agora.plus(ESPERA_DA_PENDENCIA), agora);
+        } else {
+            tentarDeNovo(agora);
+        }
+    }
+
+    // Desligou, mas falta a leitura 0 ou a última. Não inventamos valor: espera, e depois vira pendência.
+    // Se a leitura chegar, receberLeitura adianta o próximo passo, inclusive depois de virar pendência.
+    void semLeituraFinal(Instant agora) {
+        if (!estaDesligando()) {
+            return;
+        }
+
+        if (etapaPendente == EtapaPendente.LEITURA_FINAL) {
+            proximaAcaoEm = null;
+        } else if (status == StatusRecarga.PENDENTE || passouDoPrazo(PRAZO_DA_LEITURA_FINAL, agora)) {
+            pendenciar(EtapaPendente.LEITURA_FINAL, "O conector desligou, mas falta leitura para calcular o valor", null, agora);
+        } else {
+            proximaAcaoEm = etapaDesde.plus(PRAZO_DA_LEITURA_FINAL);
         }
     }
 
@@ -187,7 +226,7 @@ public class Recarga {
 
     // ---------- Auxiliares das mudanças ----------
 
-    private boolean estaLigando() {
+    boolean estaLigando() {
         return status == StatusRecarga.INICIANDO || etapaPendente == EtapaPendente.INICIANDO;
     }
 
@@ -197,8 +236,8 @@ public class Recarga {
                 || etapaPendente == EtapaPendente.LEITURA_FINAL;
     }
 
-    private boolean passouDoPrazoParaLigar(Instant agora) {
-        return !agora.isBefore(etapaDesde.plus(PRAZO_PARA_LIGAR));
+    private boolean passouDoPrazo(Duration prazo, Instant agora) {
+        return !agora.isBefore(etapaDesde.plus(prazo));
     }
 
     // Espera 1, 2, 4, 8 e depois sempre 10 segundos.
@@ -206,8 +245,6 @@ public class Recarga {
         long espera = tentativas < 4 ? 1L << tentativas : 10;
         tentativas++;
         proximaAcaoEm = agora.plusSeconds(espera);
-
-
     }
 
     private void mudarPara(StatusRecarga novo, Instant proximaAcao, Instant agora) {
@@ -228,6 +265,10 @@ public class Recarga {
 
     StatusRecarga getStatus() {
         return status;
+    }
+
+    EtapaPendente getEtapaPendente() {
+        return etapaPendente;
     }
 
     String getConectorId() {

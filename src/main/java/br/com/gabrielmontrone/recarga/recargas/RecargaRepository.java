@@ -18,6 +18,9 @@ interface RecargaRepository extends JpaRepository<Recarga, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Recarga> findWithLockById(UUID id);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Recarga> findWithLockByIdAndTenantId(UUID id, String tenantId);
+
     // As mais atrasadas primeiro, até 100 por vez: o resto fica para a próxima volta.
     @Query("select r.id from Recarga r where r.proximaAcaoEm <= :agora order by r.proximaAcaoEm limit 100")
     List<UUID> idsComAcaoVencida(Instant agora);
