@@ -1,0 +1,23 @@
+name: build
+
+on: push
+
+# O pipeline só lê o código: não publica nem altera nada no repo.
+permissions:
+  content: read
+
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+
+      # Compila, roda todos os testes e monta o jar. O Docker já vem na máquina, para os Testcontainers.
+      - run: ./mvnw -B verify
