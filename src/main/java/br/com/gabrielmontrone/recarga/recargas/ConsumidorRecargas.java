@@ -2,6 +2,7 @@ package br.com.gabrielmontrone.recarga.recargas;
 
 import br.com.gabrielmontrone.recarga.carregador.CarregadorClient;
 import br.com.gabrielmontrone.recarga.leituras.LeituraService;
+import br.com.gabrielmontrone.recarga.recibos.ReciboClient;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
@@ -15,11 +16,14 @@ class ConsumidorRecargas {
     private final RecargaService service;
     private final CarregadorClient carregador;
     private final LeituraService leituras;
+    private final ReciboClient recibos;
 
-    ConsumidorRecargas(RecargaService service, CarregadorClient carregador, LeituraService leituras) {
+    ConsumidorRecargas(RecargaService service, CarregadorClient carregador, LeituraService leituras,
+                       ReciboClient recibos) {
         this.service = service;
         this.carregador = carregador;
         this.leituras = leituras;
+        this.recibos = recibos;
     }
 
     @RabbitListener(queues = FilaRecargas.NOME)
@@ -32,7 +36,8 @@ class ConsumidorRecargas {
             case INICIANDO -> ligar(recarga);
             case ENCERRANDO -> desligar(recarga);
             case PENDENTE -> resolverPendencia(recarga);
-            case CARREGANDO, CONCLUIDA, FALHOU -> { }
+            case CONCLUIDA -> guardarRecibo(recarga);
+            case CARREGANDO, FALHOU -> { }
         }
     }
 
@@ -86,5 +91,14 @@ class ConsumidorRecargas {
         leituras.medicao(recarga.getId()).ifPresentOrElse(
                 medicao -> recarga.concluir(medicao.inicialWh(), medicao.finalWh(), agora),
                 () -> recarga.semLeituraFinal(agora));
+    }
+
+    // ---------- Recibo ----------
+
+    private void guardarRecibo(Recarga recarga) {
+        UUID id = recarga.getId();
+        recibos.guardar(recarga.recibo()).ifPresentOrElse(
+                chave -> service.mudar(id, (r, agora) -> r.reciboGuardado(chave)),
+                () -> service.mudar(id, Recarga::reciboNaoGuardado));
     }
 }

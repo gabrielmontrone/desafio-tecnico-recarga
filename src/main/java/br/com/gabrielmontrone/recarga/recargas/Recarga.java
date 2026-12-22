@@ -1,5 +1,6 @@
 package br.com.gabrielmontrone.recarga.recargas;
 
+import br.com.gabrielmontrone.recarga.recibos.Recibo;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -197,6 +198,20 @@ public class Recarga {
         }
     }
 
+    // O recibo não muda o status: a recarga já terminou, e o conector já está livre.
+    void reciboGuardado(String chave) {
+        reciboChave = chave;
+        tentativas = 0;
+        proximaAcaoEm = null;
+    }
+
+    // Tenta para sempre: o recibo pode atrasar, mas não pode faltar.
+    void reciboNaoGuardado(Instant agora) {
+        if (status == StatusRecarga.CONCLUIDA && reciboChave == null) {
+            tentarDeNovo(agora);
+        }
+    }
+
     // ---------- Leitura do carregador, chamada pelo pacote leituras ----------
 
     // Devolve false, sem mudar nada, quando a leitura não combina com esta recarga.
@@ -277,6 +292,11 @@ public class Recarga {
 
     BigDecimal getEnergiaKwh() {
         return energiaWh == null ? null : BigDecimal.valueOf(energiaWh, 3);
+    }
+
+    // Só para recarga CONCLUIDA. Nela, etapaDesde é a hora em que concluiu.
+    Recibo recibo() {
+        return new Recibo(id, tenantId, conectorId, getEnergiaKwh(), tarifa, valor, etapaDesde);
     }
 
     BigDecimal getValor() {

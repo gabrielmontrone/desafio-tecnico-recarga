@@ -28,6 +28,13 @@ carregador:
   timeout-conexao: 1s
   timeout-resposta: 5s
 
+recibos:
+  # Vazio na AWS de verdade
+  endpoint: http://localhost:9090
+  bucket: recibos
+  regiao: sa-east-1
+  timeout: 10s
+
 varredura:
   intervalo: 1s
 
