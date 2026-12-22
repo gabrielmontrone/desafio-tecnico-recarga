@@ -113,8 +113,6 @@ public class Recarga {
         return true;
     }
 
-
-
     private boolean estaLigando() {
         return status == StatusRecarga.INICIANDO || etapaPendente == EtapaPendente.INICIANDO;
     }
