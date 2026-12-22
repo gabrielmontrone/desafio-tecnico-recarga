@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.util.UUID;
 
 @Service 
 class RecargaService {
@@ -38,5 +39,12 @@ class RecargaService {
             }
             throw e;
         }
+    }
+
+    // Recarga de outra rede é tratada como inexistente: 404 (regra 4).
+    @Transactional(readOnly = true)
+    Recarga buscar (String tenantId, UUID id) {
+        return repository.findByIdAndTenantId(id, tenantId).orElseThrow(() -> 
+                new NaoEncontradoException("Recarga não encontrada."));
     }
 }

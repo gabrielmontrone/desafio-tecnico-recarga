@@ -134,4 +134,20 @@ public class Recarga {
     StatusRecarga getStatus() {
         return status;
     }
+
+    String getConectorId() {
+        return conectorId;
+    }
+
+    BigDecimal getEnergiaKwh() {
+        return energiaWh == null ? null : BigDecimal.valueOf(energiaWh, 3);
+    }
+
+    BigDecimal getValor() {
+        return valor;
+    }
+
+    String getMotivo() {
+        return motivo;
+    }
 }
