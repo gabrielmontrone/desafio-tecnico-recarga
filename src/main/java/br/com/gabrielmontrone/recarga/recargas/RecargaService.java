@@ -4,6 +4,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.Clock;
 import java.util.Optional;
@@ -14,10 +15,12 @@ public class RecargaService {
 
     private final RecargaRepository repository;
     private final Clock clock;
+    private final ApplicationEventPublisher eventos;
 
-    RecargaService(RecargaRepository repository, Clock clock) {
+    RecargaService(RecargaRepository repository, Clock clock, ApplicationEventPublisher eventos) {
         this.repository = repository;
         this.clock = clock;
+        this.eventos = eventos;
     }
 
     @Transactional
@@ -33,7 +36,9 @@ public class RecargaService {
         // Não consulta antes: tenta gravar, e o índice único decide (regra 1).
         // Recusou pela trava: conector em uso (409). Qualquer outra recusa é bug nosso e segue como erro.
         try {
-            return repository.saveAndFlush(recarga);
+            Recarga gravada = repository.saveAndFlush(recarga);
+            eventos.publishEvent(new RecargaMudou(gravada.getId()));
+            return gravada;
         } 
         catch (DataIntegrityViolationException e) {
             if (e.getMostSpecificCause().getMessage().contains("uk_recarga_conector_ativo")) {
