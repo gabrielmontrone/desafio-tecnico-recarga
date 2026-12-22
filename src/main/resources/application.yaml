@@ -23,6 +23,12 @@ spring:
         prefetch: 1
         default-requeue-rejected: false
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, prometheus
+
 carregador:
   url: http://localhost:8099
   timeout-conexao: 1s

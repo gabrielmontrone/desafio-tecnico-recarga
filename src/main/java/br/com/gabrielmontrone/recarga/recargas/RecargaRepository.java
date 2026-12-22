@@ -24,4 +24,10 @@ interface RecargaRepository extends JpaRepository<Recarga, UUID> {
     // As mais atrasadas primeiro, até 100 por vez: o resto fica para a próxima volta.
     @Query("select r.id from Recarga r where r.proximaAcaoEm <= :agora order by r.proximaAcaoEm limit 100")
     List<UUID> idsComAcaoVencida(Instant agora);
+
+    long countByEtapaPendente(EtapaPendente etapa);
+
+    // Em CONCLUIDA, etapaDesde é a hora em que a recarga concluiu.
+    @Query("select count(r) from Recarga r where r.status = CONCLUIDA and r.reciboChave is null and r.etapaDesde < :limite")
+    long recibosAtrasados(Instant limite);
 }
