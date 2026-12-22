@@ -86,10 +86,7 @@ public class Recarga {
     }
 
     boolean concluir(long medidorInicialWh, long medidorFinalWh, Instant agora) {
-        boolean encerrando =
-            status == StatusRecarga.ENCERRANDO || etapaPendente == EtapaPendente.ENCERRANDO || etapaPendente == EtapaPendente.LEITURA_FINAL;
-
-        if (!encerrando) {
+        if (!estaDesligando()) {
             return false;
         }
 
@@ -118,10 +115,43 @@ public class Recarga {
         return true;
     }
 
+    // ---------- Leitura do carregador, chamada pelo pacote leituras ----------
+
+    // Devolve false, sem mudar nada, quando a leitura não combina com esta recarga.
+    // Quem chama precisa ter travado a recarga antes (RecargaService.travar).
+    public boolean receberLeitura(String conectorId, int sequencia, boolean ultima, Instant agora) {
+        if (!this.conectorId.equals(conectorId)) {
+            return false;
+        }
+        // O conector só desliga a nosso pedido, então a última só pode vir ao encerrar.
+        if (ultima && !estaDesligando()) {
+            return false;
+        }
+
+        // Chegou leitura: o conector ligou, mesmo que a resposta do /iniciar tenha se perdido.
+        marcarCarregando(agora);
+
+        // O valor precisa da sequência 0 e da última, e qualquer uma pode ser a que faltava.
+        if (estaDesligando() && (ultima || sequencia == 0)) {
+            proximaAcaoEm = agora;
+        }
+        return true;
+    }
+
+    public boolean falhou() {
+        return status == StatusRecarga.FALHOU;
+    }
+
     // ---------- Auxiliares das mudanças ----------
 
     private boolean estaLigando() {
         return status == StatusRecarga.INICIANDO || etapaPendente == EtapaPendente.INICIANDO;
+    }
+
+    private boolean estaDesligando() {
+        return status == StatusRecarga.ENCERRANDO
+                || etapaPendente == EtapaPendente.ENCERRANDO
+                || etapaPendente == EtapaPendente.LEITURA_FINAL;
     }
 
     private void mudarPara(StatusRecarga novo, Instant proximaAcao, Instant agora) {

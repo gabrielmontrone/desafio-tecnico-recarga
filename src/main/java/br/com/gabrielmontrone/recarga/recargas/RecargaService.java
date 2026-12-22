@@ -2,13 +2,15 @@ package br.com.gabrielmontrone.recarga.recargas;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service 
-class RecargaService {
+public class RecargaService {
 
     private final RecargaRepository repository;
     private final Clock clock;
@@ -46,5 +48,12 @@ class RecargaService {
     Recarga buscar (String tenantId, UUID id) {
         return repository.findByIdAndTenantId(id, tenantId).orElseThrow(() -> 
                 new NaoEncontradoException("Recarga não encontrada."));
+    }
+
+    // Única porta para outros pacotes. Sem filtro de rede: quem chama é o carregador, não o motorista.
+    // MANDATORY: exige a transação de quem chama; numa transação própria, a trava se soltaria no retorno.
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Recarga> travar(UUID id) {
+        return repository.findWithLockById(id);
     }
 }
