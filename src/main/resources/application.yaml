@@ -14,5 +14,10 @@ spring:
         jdbc:
           time_zone: UTC
 
+carregador:
+  url: http://localhost:8099
+  timeout-conexao: 1s
+  timeout-resposta: 5s
+
 jwt:
   secret: ${JWT_SECRET:segredo-so-para-desenvolvimento-local-2026}

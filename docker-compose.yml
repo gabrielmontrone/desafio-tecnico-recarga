@@ -32,6 +32,7 @@ services:
     environment:
       SPRING_DATASOURCE_URL: jdbc:mariadb://mariadb:3306/recarga
       SPRING_RABBITMQ_HOST: rabbitmq
+      CARREGADOR_URL: http://simulador:8099
       JWT_SECRET: ${JWT_SECRET:-segredo-so-para-desenvolvimento-local-2026}
     depends_on:
       mariadb:
