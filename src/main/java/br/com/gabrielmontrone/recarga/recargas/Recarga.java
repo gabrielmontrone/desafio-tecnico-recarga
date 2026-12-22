@@ -6,6 +6,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -53,14 +54,69 @@ public class Recarga {
     }
 
     boolean marcarCarregando(Instant agora) {
-        boolean ligando = status == StatusRecarga.INICIANDO || etapaPendente == EtapaPendente.INICIANDO;
-
-        if (!ligando) {
+        if (!estaLigando()) {
             return false;
         }
 
         mudarPara(StatusRecarga.CARREGANDO, null, agora);
         return true;
+    }
+
+    boolean falhar(String motivo, Instant agora) {
+        if (!estaLigando()) {
+            return false;
+        }
+        mudarPara(StatusRecarga.FALHOU, null, agora);
+        this.motivo = motivo;
+        return true;
+    }
+
+    boolean encerrar (Instant agora) {
+        if (status != StatusRecarga.CARREGANDO) {
+            return false;
+        }
+
+        mudarPara(StatusRecarga.ENCERRANDO, agora, agora);
+        return true;
+    }
+
+    boolean concluir (long medidorInicialWh, long medidorFinalWh, Instant agora) {
+        boolean encerrando = 
+            status == StatusRecarga.ENCERRANDO || etapaPendente == EtapaPendente.ENCERRANDO || etapaPendente == EtapaPendente.LEITURA_FINAL;
+
+        if (!encerrando) {
+            return false;
+        }
+
+        // Próxima ação = agora: falta subir o recibo.
+        mudarPara(StatusRecarga.CONCLUIDA, agora, agora);
+        energiaWh = medidorFinalWh - medidorInicialWh;
+
+        valor = tarifa.multiply(BigDecimal.valueOf(energiaWh)).movePointLeft(3).setScale(2, RoundingMode.HALF_UP);
+        return true;
+    }
+
+    boolean pendenciar (EtapaPendente etapa, String motivo, Instant proximaAcao, Instant agora) {
+        boolean coerente = switch (etapa) {
+            case INICIANDO -> status == StatusRecarga.INICIANDO;
+            case ENCERRANDO -> status == StatusRecarga.ENCERRANDO;
+            case LEITURA_FINAL -> status == StatusRecarga.ENCERRANDO || etapaPendente == EtapaPendente.ENCERRANDO;
+        };
+
+        if (!coerente) {
+            return false;
+        }
+
+        mudarPara(StatusRecarga.PENDENTE, proximaAcao, agora);
+        etapaPendente = etapa;
+        this.motivo = motivo;
+        return true;
+    }
+
+
+
+    private boolean estaLigando() {
+        return status == StatusRecarga.INICIANDO || etapaPendente == EtapaPendente.INICIANDO;
     }
 
     private void mudarPara(StatusRecarga novo, Instant proximaAcao, Instant agora) {
