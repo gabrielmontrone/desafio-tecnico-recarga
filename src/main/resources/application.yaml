@@ -13,3 +13,6 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+
+jwt:
+  secret: ${JWT_SECRET:segredo-so-para-desenvolvimento-local-2026}
