@@ -9,3 +9,7 @@ spring:
 carregador:
   # Porta fechada: um teste nunca liga um conector do simulador que estiver no ar.
   url: http://localhost:1
+
+varredura:
+  # Na prática, desligada: roda só uma vez, quando o teste sobe.
+  intervalo: 1h
