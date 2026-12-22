@@ -7,11 +7,16 @@ import jakarta.persistence.Id;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
 @Entity
 public class Recarga {
+
+    private static final Duration RESERVA = Duration.ofSeconds(30);
+    private static final Duration PRAZO_PARA_LIGAR = Duration.ofSeconds(60);
+    private static final Duration ESPERA_DA_PENDENCIA = Duration.ofSeconds(30);
 
     @Id
     private UUID id;
@@ -115,6 +120,44 @@ public class Recarga {
         return true;
     }
 
+    // ---------- Próximo passo, usado pelo consumidor ----------
+
+    // Só um consumidor por vez: quem reserva empurra a próxima ação, e a mensagem repetida sai sem fazer nada.
+    // Se a aplicação cair no meio, a reserva vence e a recarga volta a ser trabalhada.
+    boolean reservar(Instant agora) {
+        if (proximaAcaoEm == null || proximaAcaoEm.isAfter(agora)) {
+            return false;
+        }
+        proximaAcaoEm = agora.plus(RESERVA);
+        return true;
+    }
+
+    // Com certeza está desligado, mas ainda pode ligar.
+    void naoLigou(Instant agora) {
+        if (status != StatusRecarga.INICIANDO) {
+            return;
+        }
+
+        if (passouDoPrazoParaLigar(agora)) {
+            falhar("O conector não ligou em 60 segundos", agora);
+        } else {
+            tentarDeNovo(agora);
+        }
+    }
+
+    // Não sabemos de ligou: nunca vira FALHOU, porque o conector pode estar ligado! (regra 3).
+    void semNoticiaAoLigar(Instant agora) {
+        if (status != StatusRecarga.INICIANDO) {
+            return;
+        }
+
+        if (passouDoPrazoParaLigar(agora)) {
+            pendenciar(EtapaPendente.INICIANDO, "O carregador não responde.", agora.plus(ESPERA_DA_PENDENCIA) ,agora);
+        } else {
+            tentarDeNovo(agora);
+        }
+    }
+
     // ---------- Leitura do carregador, chamada pelo pacote leituras ----------
 
     // Devolve false, sem mudar nada, quando a leitura não combina com esta recarga.
@@ -152,6 +195,19 @@ public class Recarga {
         return status == StatusRecarga.ENCERRANDO
                 || etapaPendente == EtapaPendente.ENCERRANDO
                 || etapaPendente == EtapaPendente.LEITURA_FINAL;
+    }
+
+    private boolean passouDoPrazoParaLigar(Instant agora) {
+        return !agora.isBefore(etapaDesde.plus(PRAZO_PARA_LIGAR));
+    }
+
+    // Espera 1, 2, 4, 8 e depois sempre 10 segundos.
+    private void tentarDeNovo(Instant agora) {
+        long espera = tentativas < 4 ? 1L << tentativas : 10;
+        tentativas++;
+        proximaAcaoEm = agora.plusSeconds(espera);
+
+
     }
 
     private void mudarPara(StatusRecarga novo, Instant proximaAcao, Instant agora) {

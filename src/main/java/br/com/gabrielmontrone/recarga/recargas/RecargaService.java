@@ -4,11 +4,15 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 
 @Service 
 public class RecargaService {
@@ -16,6 +20,8 @@ public class RecargaService {
     private final RecargaRepository repository;
     private final Clock clock;
     private final ApplicationEventPublisher eventos;
+
+    private static final Logger log = LoggerFactory.getLogger(RecargaService.class);
 
     RecargaService(RecargaRepository repository, Clock clock, ApplicationEventPublisher eventos) {
         this.repository = repository;
@@ -53,6 +59,22 @@ public class RecargaService {
     Recarga buscar (String tenantId, UUID id) {
         return repository.findByIdAndTenantId(id, tenantId).orElseThrow(() -> 
                 new NaoEncontradoException("Recarga não encontrada."));
+    }
+
+    // Vazio quando não há nada a fazer agora, ou quando outro consumidor já está cuidando dela.
+    @Transactional
+    Optional<Recarga> reservar(UUID id) {
+        return repository.findWithLockById(id).filter(recarga -> recarga.reservar(clock.instant()));
+    }
+
+    // Trava, muda e grava, numa transação curta. A recarga é lida de novo porque pode ter mudado 
+    // enquanto o consumidor esperava o carregador.
+    @Transactional
+    void mudar(UUID id, BiConsumer<Recarga, Instant> mudanca) {
+        Recarga recarga = repository.findWithLockById(id).orElseThrow();
+        StatusRecarga antes = recarga.getStatus();
+        mudanca.accept(recarga, clock.instant());
+        log.info("Recarga {}: {} -> {}", id, antes, recarga.getStatus());
     }
 
     // Única porta para outros pacotes. Sem filtro de rede: quem chama é o carregador, não o motorista.
